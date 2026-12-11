@@ -1,0 +1,58 @@
+leggi:
+  fields:
+    entity_id:
+      selector:
+        entity:
+    device_id:
+      selector:
+        device:
+    area_id:
+      selector:
+        area:
+    modello:
+      example: dati_tecnici
+      selector:
+        text:
+    eredita:
+      default: false
+      selector:
+        boolean:
+
+imposta:
+  fields:
+    entity_id:
+      selector:
+        entity:
+    device_id:
+      selector:
+        device:
+    area_id:
+      selector:
+        area:
+    modello:
+      required: true
+      example: dati_tecnici
+      selector:
+        text:
+    valori:
+      required: true
+      example: '{"marca": "Gewiss", "ip": "192.168.1.50"}'
+      selector:
+        object:
+
+elimina:
+  fields:
+    entity_id:
+      selector:
+        entity:
+    device_id:
+      selector:
+        device:
+    area_id:
+      selector:
+        area:
+    modello:
+      selector:
+        text:
+
+esporta:
