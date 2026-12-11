@@ -143,6 +143,7 @@ dialog { border:0; border-radius:16px; padding:0; width:min(860px, 96vw); max-he
 dialog::backdrop { background:rgba(0,0,0,.5); }
 .dlg-testa { padding:16px 20px 8px; border-bottom:1px solid var(--divider-color); }
 .dlg-testa h2 { margin:0; font-size:18px; font-weight:500; }
+.dlg-corpo:focus, .dlg-corpo:focus-visible { outline:none; }
 .dlg-corpo { padding:12px 20px; overflow:auto; max-height:calc(92vh - 140px); }
 .dlg-piede { display:flex; gap:8px; justify-content:flex-end; padding:12px 20px; border-top:1px solid var(--divider-color); flex-wrap:wrap; }
 .dlg-piede .spazio { flex:1; }
@@ -164,7 +165,8 @@ details.sezione > summary::-webkit-details-marker { display:none; }
 .form { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:12px; }
 .tabella-campi input, .tabella-campi select { width:100%; }
 .tabella-campi td { padding:4px; }
-.tabella-campi .num { width:70px; }
+.tabella-campi .num { width:70px; min-width:60px; }
+.tabella-campi select[data-c=tipo] { min-width:150px; }
 pre.codice { background:var(--secondary-background-color); padding:10px; border-radius:8px; overflow:auto; font-size:12px; }
 .ok { color:var(--success-color, #43a047); } .ko { color:var(--warning-color, #ffa600); }
 .azioni { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
@@ -254,12 +256,14 @@ class HomeDBPanel extends HTMLElement {
   _ws(msg) { return this._hass.callWS(msg); }
 
   _avviso(testo, errore = false) {
-    const vecchio = this.shadowRoot.querySelector(".msg");
+    const vecchio = this.shadowRoot.querySelector(".msg, dialog .msg");
     if (vecchio) vecchio.remove();
     const d = document.createElement("div");
     d.className = "msg" + (errore ? " errore" : "");
     d.textContent = testo;
-    this.shadowRoot.appendChild(d);
+    // con una finestra aperta l'avviso va dentro la finestra, altrimenti resterebbe sotto
+    const dlg = this.shadowRoot.querySelector("#dlg");
+    (dlg?.open ? dlg : this.shadowRoot).appendChild(d);
     setTimeout(() => d.remove(), errore ? 8000 : 3500);
   }
 
@@ -477,8 +481,9 @@ class HomeDBPanel extends HTMLElement {
       case "testo_lungo": case "punti": case "segmenti":
         input = `<textarea name="${nome}" placeholder="${ph}">${testo}</textarea>`; break;
       case "numero":
-        input = `<div class="riga"><input type="number" name="${nome}" value="${testo}" step="${c.passo ?? "any"}"
-          ${c.min != null ? `min="${c.min}"` : ""} ${c.max != null ? `max="${c.max}"` : ""}>${c.unita ? `<span>${esc(c.unita)}</span>` : ""}</div>`; break;
+        // testo + tastiera decimale: "2,5" e "2.5" arrivano entrambi al server, che li valida
+        input = `<div class="riga"><input inputmode="decimal" name="${nome}" value="${testo}"
+          placeholder="${c.min != null || c.max != null ? esc(`${c.min ?? "…"} – ${c.max ?? "…"}`) : ""}">${c.unita ? `<span>${esc(c.unita)}</span>` : ""}</div>`; break;
       case "scelta":
         input = `<select name="${nome}"><option value=""></option>${c.opzioni.map((o) =>
           `<option ${v === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`; break;
