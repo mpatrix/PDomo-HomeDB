@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HomeDB",
+        "description": "Custom-field records for entities, devices and areas. Data is kept in Home Assistant storage and included in backups.",
+        "data": {
+          "modelli_predefiniti": "Create the starter templates (Luce plancia, Dati tecnici)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "HomeDB is already configured."
+    }
+  },
+  "services": {
+    "leggi": {
+      "name": "Read record",
+      "description": "Returns the record of an element; without an element returns all records.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "Give only one of entity, device or area."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Give only one of entity, device or area."
+        },
+        "area_id": {
+          "name": "Area",
+          "description": "Give only one of entity, device or area."
+        },
+        "modello": {
+          "name": "Template",
+          "description": "Template id (e.g. dati_tecnici)."
+        },
+        "eredita": {
+          "name": "Inherit",
+          "description": "For an entity, merge in the values of its area and device."
+        }
+      }
+    },
+    "imposta": {
+      "name": "Set values",
+      "description": "Sets (merging) the values of a template for an element. Admins only.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "Give only one of entity, device or area."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Give only one of entity, device or area."
+        },
+        "area_id": {
+          "name": "Area",
+          "description": "Give only one of entity, device or area."
+        },
+        "modello": {
+          "name": "Template",
+          "description": "Template id (e.g. dati_tecnici)."
+        },
+        "valori": {
+          "name": "Values",
+          "description": "Fields to set: {\"field\": value}. An empty value clears the field."
+        }
+      }
+    },
+    "elimina": {
+      "name": "Delete record",
+      "description": "Deletes an element's record, or only one template's values. Admins only.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "Give only one of entity, device or area."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Give only one of entity, device or area."
+        },
+        "area_id": {
+          "name": "Area",
+          "description": "Give only one of entity, device or area."
+        },
+        "modello": {
+          "name": "Template",
+          "description": "Template id (e.g. dati_tecnici)."
+        }
+      }
+    },
+    "esporta": {
+      "name": "Export",
+      "description": "Returns all templates and records."
+    }
+  }
+}

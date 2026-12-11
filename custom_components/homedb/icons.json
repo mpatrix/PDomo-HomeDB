@@ -1,0 +1,16 @@
+{
+  "services": {
+    "leggi": {
+      "service": "mdi:database-search"
+    },
+    "imposta": {
+      "service": "mdi:database-edit"
+    },
+    "elimina": {
+      "service": "mdi:database-remove"
+    },
+    "esporta": {
+      "service": "mdi:database-export"
+    }
+  }
+}

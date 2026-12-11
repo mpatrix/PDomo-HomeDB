@@ -1,0 +1,96 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HomeDB",
+        "description": "Schede con campi personalizzati per entità, dispositivi e aree. I dati sono salvati nell'archivio di Home Assistant e inclusi nei backup.",
+        "data": {
+          "modelli_predefiniti": "Crea i modelli iniziali (Luce plancia, Dati tecnici)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "HomeDB è già configurato."
+    }
+  },
+  "services": {
+    "leggi": {
+      "name": "Leggi scheda",
+      "description": "Restituisce i valori della scheda di un elemento; senza elemento restituisce tutte le schede.",
+      "fields": {
+        "entity_id": {
+          "name": "Entità",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "area_id": {
+          "name": "Area",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "modello": {
+          "name": "Modello",
+          "description": "Id del modello di scheda (es. dati_tecnici)."
+        },
+        "eredita": {
+          "name": "Eredita",
+          "description": "Per un'entità, unisce i valori della sua area e del suo dispositivo."
+        }
+      }
+    },
+    "imposta": {
+      "name": "Imposta valori",
+      "description": "Imposta (in unione) i valori di un modello per un elemento. Solo amministratori.",
+      "fields": {
+        "entity_id": {
+          "name": "Entità",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "area_id": {
+          "name": "Area",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "modello": {
+          "name": "Modello",
+          "description": "Id del modello di scheda (es. dati_tecnici)."
+        },
+        "valori": {
+          "name": "Valori",
+          "description": "Campi da impostare: {\"campo\": valore}. Un valore vuoto cancella il campo."
+        }
+      }
+    },
+    "elimina": {
+      "name": "Elimina scheda",
+      "description": "Elimina la scheda di un elemento, o solo i valori di un modello. Solo amministratori.",
+      "fields": {
+        "entity_id": {
+          "name": "Entità",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "area_id": {
+          "name": "Area",
+          "description": "Indica uno solo tra entità, dispositivo e area."
+        },
+        "modello": {
+          "name": "Modello",
+          "description": "Id del modello di scheda (es. dati_tecnici)."
+        }
+      }
+    },
+    "esporta": {
+      "name": "Esporta",
+      "description": "Restituisce tutti i modelli e le schede."
+    }
+  }
+}
