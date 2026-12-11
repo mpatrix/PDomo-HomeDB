@@ -24,6 +24,35 @@ const DA_HA = {
 };
 const MAX_COLONNE = 6;
 
+/* Elementi "tecnici": poco attinenti agli oggetti fisici della casa. Nascosti di default
+   (filtro "Mostra"), ma sempre visibili se hanno già una scheda. */
+const DOMINI_TECNICI = {
+  update: "aggiornamento", conversation: "assistente", tts: "voce", stt: "voce", wake_word: "voce",
+  ai_task: "assistente", zone: "zona", sun: "sistema", person: "persona", device_tracker: "posizione",
+  weather: "servizio", calendar: "servizio", todo: "servizio", notify: "servizio", image_processing: "servizio",
+  geo_location: "servizio", tag: "sistema", automation: "automazione", script: "automazione",
+  scene: "automazione", schedule: "helper", counter: "helper", timer: "helper", group: "helper",
+  persistent_notification: "sistema",
+};
+const PIATTAFORME_TECNICHE = ["hassio", "backup", "sun", "hacs", "cloud", "analytics", "homeassistant_alerts"];
+const MOSTRA = [["casa", "Elementi della casa"], ["tutti", "Tutti"], ["tecnici", "Solo tecnici"]];
+
+function motivoTecnico(el) {
+  const d = el.dispositivo;
+  if (el.tipo === "area") return "";
+  if (d && (d.entry_type === "service" || (d.identifiers || []).some((i) => PIATTAFORME_TECNICHE.includes(i[0]))))
+    return (d.identifiers || []).some((i) => i[0] === "hassio") ? "app" : "servizio";
+  if (el.tipo === "device") return "";
+  if (DOMINI_TECNICI[el.dominio]) return DOMINI_TECNICI[el.dominio];
+  if (el.dominio.startsWith("input_")) return "helper";
+  const e = el.registro;
+  if (e?.entity_category === "diagnostic") return "diagnostica";
+  if (e?.entity_category === "config") return "configurazione";
+  if (e?.hidden) return "nascosta";
+  if (PIATTAFORME_TECNICHE.includes(e?.platform)) return "sistema";
+  return "";
+}
+
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const vuoto = (v) => v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0);
 
@@ -135,6 +164,7 @@ tbody tr.cliccabile:hover { background:var(--secondary-background-color); }
 .swatch { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:middle; margin-right:4px; border:1px solid var(--divider-color); }
 .vuoto { color:var(--secondary-text-color); padding:24px; text-align:center; }
 .altri { text-align:center; padding:12px; }
+a { color:var(--primary-color); }
 .msg { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--primary-text-color); color:var(--primary-background-color);
   padding:10px 18px; border-radius:8px; z-index:20; max-width:90vw; box-shadow:0 4px 12px rgba(0,0,0,.3); }
 .msg.errore { background:var(--error-color, #db4437); color:#fff; }
@@ -179,7 +209,7 @@ class HomeDBPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._tab = "schede";
     this._tipo = "entity";
-    this._filtri = { testo: "", dominio: "", area: "", etichetta: "", stato: "", modello: "" };
+    this._filtri = { testo: "", dominio: "", area: "", etichetta: "", stato: "", modello: "", mostra: localStorage.getItem("homedb.mostra") || "casa" };
     this._limite = 150;
     this._modelli = [];
     this._schede = { entity: {}, device: {}, area: {} };
@@ -280,9 +310,9 @@ class HomeDBPanel extends HTMLElement {
         return {
           id, tipo, dominio: id.split(".")[0], esiste: !!(e || s),
           nome: s?.attributes?.friendly_name || e?.name || id,
-          area: e?.area_id || d?.area_id || "", etichette: e?.labels || [], dispositivo: d,
+          area: e?.area_id || d?.area_id || "", etichette: e?.labels || [], dispositivo: d, registro: e,
         };
-      });
+      }).map((el) => ({ ...el, tecnico: motivoTecnico(el) }));
     }
     if (tipo === "device") {
       const ids = new Set([...Object.keys(dev), ...Object.keys(this._schede.device)]);
@@ -293,12 +323,12 @@ class HomeDBPanel extends HTMLElement {
           sotto: d ? [d.manufacturer, d.model].filter(Boolean).join(" · ") : "",
           area: d?.area_id || "", etichette: d?.labels || [], dispositivo: d,
         };
-      });
+      }).map((el) => ({ ...el, tecnico: motivoTecnico(el) }));
     }
     const ids = new Set([...Object.keys(aree), ...Object.keys(this._schede.area)]);
     return [...ids].map((id) => {
       const a = aree[id];
-      return { id, tipo, dominio: "", esiste: !!a, nome: a?.name || id, area: id, etichette: a?.labels || [] };
+      return { id, tipo, dominio: "", esiste: !!a, nome: a?.name || id, area: id, etichette: a?.labels || [], tecnico: "" };
     });
   }
 
@@ -358,7 +388,8 @@ class HomeDBPanel extends HTMLElement {
 
   _disegnaSchede(c) {
     const f = this._filtri;
-    const domini = [...new Set(Object.keys(this._hass.states).map((id) => id.split(".")[0]))].sort();
+    const domini = this._tipo === "entity"
+      ? [...new Set(this._elementi("entity").filter((el) => this._passaMostra(el)).map((el) => el.dominio))].sort() : [];
     const aree = Object.values(this._hass.areas || {}).sort((a, b) => a.name.localeCompare(b.name));
     const etichette = Object.entries(this._etichette).sort((a, b) => a[1].localeCompare(b[1]));
     c.innerHTML = `
@@ -369,6 +400,8 @@ class HomeDBPanel extends HTMLElement {
           <input class="cerca" id="f-testo" type="search" placeholder="Cerca per nome, id o valore…" value="${esc(f.testo)}">
         </div>
         <div class="filtri">
+          ${this._tipo !== "area" ? `<select id="f-mostra" title="Gli elementi tecnici (aggiornamenti, servizi, diagnostica, helper…) sono nascosti di default">
+            ${MOSTRA.map(([v, n]) => `<option value="${v}" ${f.mostra === v ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}
           ${this._tipo === "entity" ? `<select id="f-dominio"><option value="">Tutti i domini</option>
             ${domini.map((d) => `<option ${f.dominio === d ? "selected" : ""}>${esc(d)}</option>`).join("")}</select>` : ""}
           ${this._tipo !== "area" ? `<select id="f-area"><option value="">Tutte le aree</option>
@@ -396,6 +429,11 @@ class HomeDBPanel extends HTMLElement {
       this._filtri.testo = ev.target.value; this._limite = 150;
       this._programma(() => this._disegnaElenco(), "cerca", 150);
     });
+    c.querySelector("#f-mostra")?.addEventListener("change", (ev) => {
+      this._filtri.mostra = ev.target.value; this._filtri.dominio = ""; this._limite = 150;
+      localStorage.setItem("homedb.mostra", ev.target.value);
+      this._disegnaSchede(c);
+    });
     for (const k of ["dominio", "area", "etichetta", "modello", "stato"]) {
       c.querySelector(`#f-${k}`)?.addEventListener("change", (ev) => {
         this._filtri[k] = ev.target.value; this._limite = 150; this._disegnaElenco();
@@ -414,10 +452,20 @@ class HomeDBPanel extends HTMLElement {
     return out;
   }
 
+  _passaMostra(el) {
+    const mostra = this._filtri.mostra;
+    if (mostra === "tutti" || el.tipo === "area") return true;
+    if (mostra === "tecnici") return !!el.tecnico;
+    return !el.tecnico || !!this._schede[el.tipo][el.id]; // con una scheda resta sempre visibile
+  }
+
   _filtrati() {
     const f = this._filtri, testo = f.testo.trim().toLowerCase();
-    return this._elementi(this._tipo).filter((el) => {
+    const tutti = this._elementi(this._tipo);
+    this._nascostiTecnici = f.mostra === "casa" ? tutti.filter((el) => !this._passaMostra(el)).length : 0;
+    return tutti.filter((el) => {
       const scheda = this._schede[el.tipo][el.id];
+      if (!this._passaMostra(el)) return false;
       if (f.dominio && el.dominio !== f.dominio) return false;
       if (f.area && el.area !== f.area) return false;
       if (f.etichetta && !el.etichette.includes(f.etichetta)) return false;
@@ -438,10 +486,20 @@ class HomeDBPanel extends HTMLElement {
     if (!box) return;
     const elementi = this._filtrati();
     const colonne = this._colonne();
-    if (!elementi.length) { box.innerHTML = `<div class="vuoto">Nessun elemento corrisponde ai filtri.</div>`; return; }
+    if (!elementi.length) {
+      box.innerHTML = `<div class="vuoto">Nessun elemento corrisponde ai filtri.${this._nascostiTecnici
+        ? ` Ci sono ${this._nascostiTecnici} elementi tecnici nascosti: <a href="#" id="mostra-tutti">mostrali</a>.` : ""}</div>`;
+      box.querySelector("#mostra-tutti")?.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        this._filtri.mostra = "tutti"; localStorage.setItem("homedb.mostra", "tutti");
+        this._disegnaSchede(this.shadowRoot.querySelector(".contenuto"));
+      });
+      return;
+    }
     const visibili = elementi.slice(0, this._limite);
     box.innerHTML = `
-      <div class="sub" style="margin-bottom:6px">${elementi.length} elementi · ${Object.keys(this._schede[this._tipo]).length} con scheda</div>
+      <div class="sub" style="margin-bottom:6px">${elementi.length} elementi · ${Object.keys(this._schede[this._tipo]).length} con scheda${
+        this._nascostiTecnici ? ` · ${this._nascostiTecnici} tecnici nascosti (<a href="#" id="mostra-tutti">mostra</a>)` : ""}</div>
       <div style="overflow-x:auto"><table>
         <thead><tr><th>Nome</th>${this._tipo !== "area" ? `<th class="nasc-stretto">Area</th>` : ""}
           ${colonne.map((k) => `<th class="nasc-stretto">${esc(k.campo.nome)}</th>`).join("")}<th>Modelli</th></tr></thead>
@@ -449,7 +507,8 @@ class HomeDBPanel extends HTMLElement {
           const valori = this._schede[el.tipo][el.id]?.valori || {};
           const compilati = Object.keys(valori);
           return `<tr class="cliccabile" data-id="${esc(el.id)}">
-            <td><div>${esc(el.nome)}${el.esiste ? "" : ` <span class="badge att">non più in HA</span>`}</div>
+            <td><div>${esc(el.nome)}${el.esiste ? "" : ` <span class="badge att">non più in HA</span>`}${
+              el.tecnico ? ` <span class="badge" title="Elemento tecnico">${esc(el.tecnico)}</span>` : ""}</div>
               <div class="sub">${esc(el.sotto || el.id)}</div></td>
             ${this._tipo !== "area" ? `<td class="nasc-stretto">${esc(this._nomeArea(el.area))}</td>` : ""}
             ${colonne.map((k) => {
@@ -468,6 +527,11 @@ class HomeDBPanel extends HTMLElement {
       if (tr) this._apriScheda(elementi.find((e) => e.id === tr.dataset.id));
     });
     box.querySelector("#altri")?.addEventListener("click", () => { this._limite += 300; this._disegnaElenco(); });
+    box.querySelector("#mostra-tutti")?.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      this._filtri.mostra = "tutti"; localStorage.setItem("homedb.mostra", "tutti");
+      this._disegnaSchede(this.shadowRoot.querySelector(".contenuto"));
+    });
   }
 
   /* ------------------------------------------------------------ modulo scheda */

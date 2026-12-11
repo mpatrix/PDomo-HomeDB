@@ -36,7 +36,8 @@ HACS segnala le nuove versioni: **Scarica** e poi riavvia. I dati non vengono to
 
 ## Uso del pannello
 
-**Schede** – elenco di entità, dispositivi o aree con ricerca (anche nei valori) e filtri per dominio, area, etichetta, modello e stato ("senza scheda", "scheda incompleta"). Tocca una riga per aprire la scheda: vedi un riquadro per ogni modello che si applica a quell'elemento. Per dispositivi ed entità legate a un dispositivo, **Importa da HA** compila marca, modello, numero di serie e MAC dal registro di Home Assistant.
+**Schede** – elenco di entità, dispositivi o aree con ricerca (anche nei valori) e filtri per dominio, area, etichetta, modello e stato ("senza scheda", "scheda incompleta").
+Il filtro **Mostra** nasconde di default gli elementi tecnici, poco attinenti agli oggetti della casa: aggiornamenti, app e servizi (backup, meteo, sole…), entità diagnostiche o di configurazione, entità nascoste, persone e posizioni, assistente vocale, automazioni, script e helper. Scegli "Tutti" o "Solo tecnici" per vederli: hanno un'etichetta col motivo. Un elemento tecnico che ha già una scheda resta sempre visibile. Tocca una riga per aprire la scheda: vedi un riquadro per ogni modello che si applica a quell'elemento. Per dispositivi ed entità legate a un dispositivo, **Importa da HA** compila marca, modello, numero di serie e MAC dal registro di Home Assistant.
 
 **Modelli** – crea, modifica, riordina ed elimina modelli e campi. Per ogni modello scegli:
 - a cosa si applica (entità, dispositivi, aree) ed eventualmente a quali domini (es. `light`);
